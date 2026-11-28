@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>発言前確認 — 送信前のひと呼吸</title>
+<style>
+  :root {
+    --bg: #f4f3ef;
+    --surface: #ffffff;
+    --surface-sub: #faf9f6;
+    --surface-tint: #f0eee8;
+    --ink: #1e2022;
+    --ink-muted: #66635e;
+    --border: #e3e0d8;
+    --border-strong: #cfc9be;
+    --accent: #2c4c3b;
+    --accent-hover: #223b2e;
+    --accent-soft: #edf3ef;
+    --accent-border: #c5d8cc;
+    --my-bubble: #dfe9e3;
+    --warn: #9a570c;
+    --warn-soft: #fdf8ef;
+    --warn-border: #ead7b7;
+    --danger: #a6342a;
+    --danger-soft: #fdf2f1;
+    --danger-border: #f0cbc7;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+  }
+
+  /* ===== App Header ===== */
+  .app-header {
+    height: 50px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .seg-control {
+    display: inline-flex;
+    background: var(--surface-tint);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 5px 13px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+
+  .seg-btn:hover {
+    color: var(--ink);
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .api-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .api-toggle-btn:hover {
+    background: var(--surface-sub);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #b5b2aa;
+  }
+
+  .status-dot.connected {
+    background: var(--accent);
+  }
+
+  /* ===== API Drawer ===== */
+  .api-drawer {
+    display: none;
+    background: var(--surface-sub);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 22px;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .api-drawer.open {
+    display: flex;
+  }
+
+  .api-drawer label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .api-drawer input {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    width: 260px;
+    outline: none;
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .api-drawer input:focus {
+    border-color: var(--accent);
+  }
+
+  /* ===== Single Chat App Stage (No External Side Pane) ===== */
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    padding: 10px 16px;
+    overflow: hidden;
+  }
+
+  .chat-app {
+    width: 100%;
+    max-width: 1040px;
+    min-height: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(30, 32, 34, 0.06);
+    transition: max-width 0.2s ease;
+  }
+
+  .chat-app.layout-talk {
+    max-width: 660px;
+  }
+
+  .chat-app.layout-neutral {
+    max-width: 820px;
+  }
+
+  /* Thread Top Bar (only in layout-thread) */
+  .thread-topbar {
+    display: none;
+    height: 36px;
+    background: var(--surface-tint);
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .chat-app.layout-thread .thread-topbar {
+    display: flex;
+  }
+
+  .window-dots {
+    position: absolute;
+    left: 14px;
+    display: flex;
+    gap: 6px;
+  }
+
+  .window-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #d5d2c9;
+  }
+
+  .thread-search-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+    font-size: 11.5px;
+    padding: 3px 16px;
+    border-radius: 6px;
+    min-width: 260px;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .chat-shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+  }
+
+  /* Channel Sidebar (only in layout-thread) */
+  .thread-sidebar {
+    display: none;
+    width: 204px;
+    flex-shrink: 0;
+    background: var(--surface-sub);
+    border-right: 1px solid var(--border);
+    color: var(--ink-muted);
+    flex-direction: column;
+    user-select: none;
+    overflow-y: auto;
+  }
+
+  .chat-app.layout-thread .thread-sidebar {
+    display: flex;
+  }
+
+  .thread-ws-header {
+    padding: 13px 15px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 13.5px;
+  }
+
+  .thread-nav-section {
+    padding: 12px 8px 4px;
+  }
+
+  .thread-nav-heading {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #8a867e;
+    padding: 0 8px 6px;
+    letter-spacing: 0.03em;
+  }
+
+  .thread-nav-item {
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .thread-nav-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .presence-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #3d7a5c;
+  }
+
+  .presence-dot.away {
+    background: transparent;
+    border: 1.5px solid #b5b2aa;
+  }
+
+  /* Chat Main Column */
+  .chat-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .pane-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .pane-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .pane-title-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .pane-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pane-subtitle {
+    display: none;
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 1px;
+  }
+
+  .pane-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pane-meta {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .thread-member-pill,
+  .talk-back-icon,
+  .talk-header-icons {
+    display: none;
+  }
+
+  /* ===== Layout: Workplace Thread ===== */
+  .chat-app.layout-thread .pane-subtitle {
+    display: block;
+  }
+
+  .chat-app.layout-thread .pane-meta {
+    display: none;
+  }
+
+  .chat-app.layout-thread .thread-member-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    background: var(--surface-sub);
+  }
+
+  .mini-avatars {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .mini-av {
+    width: 19px;
+    height: 19px;
+    border-radius: 4px;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--surface);
+    margin-left: -4px;
+  }
+
+  .mini-av:first-child { margin-left: 0; }
+
+  .chat-app.layout-thread .message-list {
+    background: var(--surface);
+    padding: 16px 0 20px;
+    gap: 4px;
+  }
+
+  .thread-date-divider {
+    display: flex;
+    align-items: center;
+    margin: 2px 20px 10px;
+    gap: 10px;
+  }
+
+  .thread-date-divider::before,
+  .thread-date-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .thread-date-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 2px 12px;
+    border-radius: 999px;
+  }
+
+  .thread-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 8px 20px;
+    transition: background 0.1s;
+  }
+
+  .thread-msg:hover {
+    background: var(--surface-sub);
+  }
+
+  .thread-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+
+  .thread-msg-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .thread-msg-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-bottom: 2px;
+  }
+
+  .thread-sender {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .thread-you-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 0 6px;
+    border-radius: 4px;
+  }
+
+  .thread-time {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .thread-text {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  .thread-reactions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .thread-reaction {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+
+  .chat-app.layout-thread .composer {
+    background: var(--surface);
+    border-top: none;
+    padding: 6px 16px 12px;
+  }
+
+  .thread-composer-toolbar {
+    display: none;
+  }
+
+  .chat-app.layout-thread .composer-box {
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--surface);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .chat-app.layout-thread .composer-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(44, 76, 59, 0.1);
+  }
+
+  .chat-app.layout-thread .thread-composer-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    background: var(--surface-sub);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink-muted);
+    user-select: none;
+  }
+
+  .chat-app.layout-thread .composer textarea {
+    border: none;
+    border-radius: 0;
+    background: var(--surface);
+    padding: 8px 12px;
+    height: 56px;
+  }
+
+  .chat-app.layout-thread .composer-footer {
+    margin-top: 0;
+    padding: 7px 10px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  /* ===== Layout: Family Talk ===== */
+  .chat-app.layout-talk .talk-back-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-muted);
+  }
+
+  .chat-app.layout-talk .pane-meta {
+    display: none;
+  }
+
+  .chat-app.layout-talk .talk-header-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink-muted);
+  }
+
+  .chat-app.layout-talk .message-list {
+    background: var(--surface-tint);
+    padding: 16px 18px 20px;
+    gap: 14px;
+  }
+
+  .talk-date-pill {
+    align-self: center;
+    background: rgba(30, 32, 34, 0.08);
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 13px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+
+  .talk-msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    max-width: 82%;
+  }
+
+  .talk-msg-row.other { align-self: flex-start; }
+  .talk-msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
+
+  .talk-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .talk-msg-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .talk-sender {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+    padding-left: 2px;
+    font-weight: 600;
+  }
+
+  .talk-bubble-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .talk-msg-row.me .talk-bubble-wrap {
+    flex-direction: row-reverse;
+  }
+
+  .talk-bubble {
+    position: relative;
+    padding: 9px 14px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.54;
+    word-break: break-word;
+    box-shadow: 0 1px 2px rgba(30, 32, 34, 0.06);
+  }
+
+  .talk-msg-row.other .talk-bubble {
+    background: var(--surface);
+    color: var(--ink);
+    border-top-left-radius: 4px;
+  }
+
+  .talk-msg-row.other .talk-bubble::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: -6px;
+    border-style: solid;
+    border-width: 4px 7px 6px 0;
+    border-color: transparent var(--surface) transparent transparent;
+  }
+
+  .talk-msg-row.me .talk-bubble {
+    background: var(--my-bubble);
+    color: var(--ink);
+    border-top-right-radius: 4px;
+  }
+
+  .talk-msg-row.me .talk-bubble::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: -6px;
+    border-style: solid;
+    border-width: 4px 0 6px 7px;
+    border-color: transparent transparent transparent var(--my-bubble);
+  }
+
+  .talk-meta {
+    font-size: 10px;
+    line-height: 1.25;
+    color: #827e76;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 2px;
+  }
+
+  .talk-msg-row.me .talk-meta {
+    align-items: flex-end;
+  }
+
+  .chat-app.layout-talk .composer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px 12px;
+  }
+
+  .chat-app.layout-talk .composer textarea {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 8px 14px;
+    height: 54px;
+  }
+
+  .chat-app.layout-talk .composer textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+
+  .chat-app.layout-talk .btn {
+    border-radius: 999px;
+  }
+
+  /* ===== Layout: Free Chat ===== */
+  .message-list {
+    flex: 1 1 0;
+    min-height: 84px;
+    padding: 18px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--surface-sub);
+  }
+
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 78%;
+  }
+
+  .msg-row.other { align-self: flex-start; }
+  .msg-row.me { align-self: flex-end; }
+
+  .msg-author {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+    padding: 0 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .msg-row.me .msg-author { justify-content: flex-end; }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    word-break: break-word;
+  }
+
+  .msg-row.other .msg-bubble {
+    background: var(--surface-tint);
+    color: var(--ink);
+    border-top-left-radius: 3px;
+  }
+
+  .msg-row.me .msg-bubble {
+    background: var(--accent);
+    color: #ffffff;
+    border-top-right-radius: 3px;
+  }
+
+  /* ===== In-Chat Pre-Send Summary Sheet (Dockable / Draggable / Minimizable) ===== */
+  .presend-sheet {
+    display: none;
+    flex-direction: column;
+    flex: 0 1 44%;
+    max-height: 44%;
+    min-height: 0;
+    overflow: hidden;
+    border-top: 1px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow: 0 -8px 24px rgba(30, 32, 34, 0.07);
+    z-index: 5;
+    position: relative;
+  }
+
+  .presend-sheet.open {
+    display: flex;
+  }
+
+  .presend-sheet.minimized {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    max-height: none !important;
+    resize: none !important;
+  }
+
+  .presend-sheet.minimized .presend-sheet-body,
+  .presend-sheet.minimized .sheet-resize-handle {
+    display: none;
+  }
+
+  .presend-sheet.floating {
+    position: fixed;
+    z-index: 1000;
+    flex: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 14px 40px rgba(30, 32, 34, 0.18);
+    min-width: 320px;
+    min-height: 150px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    resize: both;
+  }
+
+  .presend-sheet.floating.minimized {
+    min-height: 0;
+  }
+
+  .sheet-resize-handle {
+    height: 6px;
+    cursor: ns-resize;
+    background: transparent;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .sheet-resize-handle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    transform: translateX(-50%);
+    width: 34px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    opacity: 0.65;
+    transition: opacity 0.15s, background 0.15s;
+  }
+
+  .sheet-resize-handle:hover::after {
+    opacity: 1;
+    background: var(--accent);
+  }
+
+  .presend-sheet.floating .sheet-resize-handle {
+    display: none;
+  }
+
+  .presend-sheet-header {
+    padding: 8px 14px;
+    background: var(--surface-sub);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .presend-sheet.dragging .presend-sheet-header {
+    cursor: grabbing;
+  }
+
+  .presend-sheet.minimized .presend-sheet-header {
+    border-bottom: none;
+  }
+
+  .drag-grip {
+    color: #9e9a91;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .presend-sheet-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    min-width: 0;
+  }
+
+  .drag-hint {
+    font-size: 10px;
+    font-weight: 600;
+    color: #8f8b83;
+    white-space: nowrap;
+  }
+
+  .presend-sheet.floating .drag-hint {
+    display: none;
+  }
+
+  .private-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    background: var(--surface-tint);
+    border: 1px solid var(--border);
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .presend-sheet-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .engine-tag {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .engine-tag.live {
+    color: var(--accent);
+    font-weight: 700;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
+  .sheet-icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .sheet-icon-btn:hover:not(:disabled) {
+    background: var(--surface-tint);
+    color: var(--ink);
+  }
+
+  .sheet-icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .dock-only-btn {
+    display: none;
+  }
+
+  .presend-sheet.floating .dock-only-btn {
+    display: inline-flex;
+  }
+
+  .presend-sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-block {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 14px;
+    background: var(--surface-sub);
+  }
+
+  .section-block.alert {
+    background: var(--warn-soft);
+    border-color: var(--warn-border);
+  }
+
+  .section-block.clear-ok {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-block.alert .section-label { color: var(--warn); }
+  .section-block.clear-ok .section-label { color: var(--accent); }
+
+  .risk-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+
+  .risk-pill.warn {
+    background: #f6e2be;
+    color: #7c4206;
+  }
+
+  .risk-pill.ok {
+    background: #d3e5da;
+    color: var(--accent);
+  }
+
+  .interpretation-quote {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--ink);
+    margin: 0;
+    padding-left: 10px;
+    border-left: 3px solid #d49b4b;
+  }
+
+  .section-block.clear-ok .interpretation-quote {
+    border-left-color: var(--accent);
+  }
+
+  .detail-accordion {
+    margin-top: 10px;
+    border-top: 1px dashed rgba(30, 32, 34, 0.12);
+    padding-top: 8px;
+  }
+
+  .detail-accordion summary {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .detail-accordion summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .detail-accordion summary::before {
+    content: "▸";
+    font-size: 11px;
+    transition: transform 0.15s ease;
+    display: inline-block;
+  }
+
+  .detail-accordion[open] summary::before {
+    transform: rotate(90deg);
+  }
+
+  .detail-accordion summary:hover {
+    color: var(--ink);
+  }
+
+  .detail-accordion-body {
+    margin-top: 9px;
+  }
+
+  .tone-note {
+    margin: 8px 0 0;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+    font-size: 11.5px;
+    line-height: 1.45;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .tone-note-label {
+    font-weight: 800;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  /* ===== 5W1H Breakdown Panel ===== */
+  .fivew-panel {
+    background: var(--surface);
+    border: 1px solid rgba(30, 32, 34, 0.08);
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+  }
+
+  .fivew-header {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .fivew-legend {
+    display: inline-flex;
+    gap: 5px;
+  }
+
+  .fivew-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .chat-app.layout-talk .fivew-list {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .fivew-row {
+    display: grid;
+    grid-template-columns: 68px 1fr auto;
+    align-items: start;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.44;
+  }
+
+  .fivew-row.status-missing { background: var(--danger-soft); }
+  .fivew-row.status-inferred { background: #fdf8ee; }
+  .fivew-row.status-clear { background: #f2f7f4; }
+  .fivew-row.status-optional { background: var(--surface-sub); opacity: 0.85; }
+
+  .fivew-key {
+    font-weight: 800;
+    font-size: 11px;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+
+  .fivew-key small {
+    display: block;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .fivew-val {
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  .fivew-status {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .fivew-status.clear {
+    background: #dcebe2;
+    color: var(--accent);
+  }
+
+  .fivew-status.inferred {
+    background: #f8e8c8;
+    color: var(--warn);
+  }
+
+  .fivew-status.missing {
+    background: #f8dcd9;
+    color: var(--danger);
+  }
+
+  .fivew-status.optional {
+    background: var(--surface-tint);
+    color: var(--ink-muted);
+  }
+
+  .check-points-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--warn);
+    margin: 2px 0 4px;
+  }
+
+  .section-block.clear-ok .check-points-title {
+    color: var(--accent);
+  }
+
+  .check-points {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.52;
+    color: var(--warn);
+  }
+
+  .section-block.clear-ok .check-points {
+    color: var(--accent);
+  }
+
+  .check-points li + li {
+    margin-top: 3px;
+  }
+
+  /* ===== Rewrite Options ===== */
+  .rewrite-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+    gap: 8px;
+  }
+
+  .rewrite-option {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+
+  .rewrite-option:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 2px 6px rgba(44, 76, 59, 0.08);
+  }
+
+  .rewrite-option.applied {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .rewrite-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rewrite-tag .apply-hint {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .rewrite-text {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  .loading-bar {
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight: 700;
+    padding: 20px 16px;
+    text-align: center;
+    line-height: 1.7;
+  }
+
+  .guard-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    font-size: 12px;
+    color: var(--warn);
+    font-weight: 700;
+  }
+
+  .guard-action-btns {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  /* ===== Inline Add-Other-Message Bar ===== */
+  .add-msg-drawer {
+    display: none;
+    background: var(--surface-sub);
+    border-top: 1px solid var(--border);
+    padding: 9px 14px;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .add-msg-drawer.open {
+    display: flex;
+  }
+
+  .add-msg-drawer input {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    outline: none;
+    color: var(--ink);
+  }
+
+  .add-msg-drawer input:focus {
+    border-color: var(--accent);
+  }
+
+  .add-msg-drawer .input-sender { width: 96px; }
+  .add-msg-drawer .input-text { flex: 1; min-width: 160px; }
+
+  /* ===== Composer Base ===== */
+  .composer {
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .composer textarea {
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    resize: none;
+    height: 56px;
+    outline: none;
+    color: var(--ink);
+    background: var(--surface-sub);
+    display: block;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .composer textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+
+  .composer-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .composer-footer-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .guard-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    padding: 3px 8px 3px 5px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .guard-toggle:has(input:checked) {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+  }
+
+  .guard-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .guard-switch {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: #c7c3ba;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .guard-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s;
+  }
+
+  .guard-toggle input:checked + .guard-switch {
+    background: var(--accent);
+  }
+
+  .guard-toggle input:checked + .guard-switch::after {
+    transform: translateX(12px);
+  }
+
+  .guard-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .guard-toggle input:checked ~ .guard-label {
+    color: var(--accent);
+  }
+
+  .composer-note {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .composer-note.highlight {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) { background: var(--surface-tint); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .btn-inspect {
+    border-color: var(--warn-border);
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .btn-inspect:hover { background: #faefd9; }
+
+  .btn-inspect.active {
+    border-color: var(--warn);
+    background: #f7e6c4;
+  }
+
+  .btn-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  @media (max-width: 820px) {
+    .fivew-list {
+      grid-template-columns: 1fr;
+    }
+    .thread-sidebar {
+      display: none !important;
+    }
+    .brand-sub {
+      display: none;
+    }
+    .stage {
+      padding: 10px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </span>
+    <span class="brand-title">発言前確認</span>
+    <span class="brand-sub">送信前のひと呼吸で、認識のズレを防ぐ</span>
+  </div>
+
+  <div class="header-controls">
+    <div class="seg-control" role="tablist" aria-label="シーン切替">
+      <button type="button" class="seg-btn active" id="btn-work" onclick="switchScene('work')">職場スレッド</button>
+      <button type="button" class="seg-btn" id="btn-family" onclick="switchScene('family')">家族連絡</button>
+      <button type="button" class="seg-btn" id="btn-free" onclick="switchScene('free')">自由会話テスト</button>
+    </div>
+
+    <button type="button" class="api-toggle-btn" onclick="toggleApiDrawer()">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="apiToggleLabel">API設定（未接続）</span>
+    </button>
+  </div>
+</header>
+
+<div class="api-drawer" id="apiDrawer">
+  <label for="apiKeyInput">Gemini API Key</label>
+  <input type="password" id="apiKeyInput" placeholder="AIzaSy... を貼り付け" autocomplete="off">
+  <button type="button" class="btn btn-primary" onclick="saveAndCloseApiDrawer()">保存して閉じる</button>
+  <button type="button" class="btn" onclick="clearApiKey()">解除</button>
+</div>
+
+<main class="stage">
+  <section class="chat-app layout-thread" id="chatApp">
+    <div class="thread-topbar" aria-hidden="true">
+      <div class="window-dots">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="thread-search-bar">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span># 営業企画プロジェクト 内を検索</span>
+      </div>
+    </div>
+
+    <div class="chat-shell">
+      <nav class="thread-sidebar" aria-label="チャンネル一覧">
+        <div class="thread-ws-header">
+          <span>株式会社サンプル</span>
+          <span style="font-size:11px; color:var(--ink-muted);">▾</span>
+        </div>
+        <div class="thread-nav-section">
+          <div class="thread-nav-heading">▾ チャンネル</div>
+          <div class="thread-nav-item"># general</div>
+          <div class="thread-nav-item active"># 営業企画プロジェクト</div>
+          <div class="thread-nav-item"># 案件レビュー</div>
+          <div class="thread-nav-item"># 雑談</div>
+        </div>
+        <div class="thread-nav-section">
+          <div class="thread-nav-heading">▾ ダイレクトメッセージ</div>
+          <div class="thread-nav-item"><span class="presence-dot"></span>佐藤</div>
+          <div class="thread-nav-item"><span class="presence-dot"></span>鈴木</div>
+          <div class="thread-nav-item"><span class="presence-dot away"></span>田中</div>
+        </div>
+      </nav>
+
+      <div class="chat-main">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="talk-back-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </span>
+            <div class="pane-title-wrap">
+              <span class="pane-title" id="threadTitle"># 営業企画プロジェクト</span>
+              <span class="pane-subtitle" id="threadSubtitle">A社向け提案資料・MTGレビュー連絡</span>
+            </div>
+          </div>
+
+          <div class="pane-header-right">
+            <span class="pane-meta" id="threadMeta">参加者：佐藤・鈴木・あなた</span>
+
+            <span class="thread-member-pill" aria-label="参加メンバー4名">
+              <span class="mini-avatars">
+                <span class="mini-av" style="background:#5a6b7c;">佐</span>
+                <span class="mini-av" style="background:#4b6e5e;">鈴</span>
+                <span class="mini-av" style="background:#6f6a61;">田</span>
+                <span class="mini-av" style="background:#2c4c3b;">あ</span>
+              </span>
+              <span>4</span>
+            </span>
+
+            <span class="talk-header-icons" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
+            </span>
+          </div>
+        </div>
+
+        <div class="message-list" id="messageList"></div>
+
+        <!-- In-Chat Pre-Send Summary Panel (Dockable / Draggable / Minimizable) -->
+        <div class="presend-sheet" id="presendSheet" role="region" aria-label="送信前の解釈要約">
+          <div class="sheet-resize-handle" id="sheetResizeHandle" title="上下ドラッグで高さ調整"></div>
+          <div class="presend-sheet-header" id="presendSheetHeader" title="ドラッグして自由に移動できます">
+            <div class="presend-sheet-title">
+              <span class="drag-grip" aria-hidden="true">
+                <svg width="11" height="14" viewBox="0 0 12 16" fill="currentColor"><circle cx="3" cy="3" r="1.4"/><circle cx="9" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="9" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="9" cy="13" r="1.4"/></svg>
+              </span>
+              <span>解釈の確認</span>
+              <span class="private-tag">あなただけに表示</span>
+              <span class="drag-hint">ドラッグで移動可</span>
+            </div>
+            <div class="presend-sheet-right">
+              <span class="engine-tag" id="engineBadge">Gemini API 未設定</span>
+              <button type="button" class="sheet-icon-btn" id="recheckBtn" onclick="runCheck({ forceRefresh: true })" title="APIで再解析する" aria-label="APIで再解析する">↻</button>
+              <button type="button" class="sheet-icon-btn dock-only-btn" id="dockBtn" onclick="dockReviewSheet()" title="元の位置に戻す" aria-label="元の位置に戻す">⤓</button>
+              <button type="button" class="sheet-icon-btn" id="minimizeBtn" onclick="toggleMinimizeSheet()" title="最小化／展開" aria-label="最小化／展開">−</button>
+              <button type="button" class="sheet-icon-btn" onclick="closeReviewSheet()" title="閉じる（結果は保持されます）" aria-label="要約を閉じる">×</button>
+            </div>
+          </div>
+          <div class="presend-sheet-body" id="reviewBody"></div>
+        </div>
+
+        <div class="add-msg-drawer" id="addMsgDrawer">
+          <input type="text" class="input-sender" id="otherSenderInput" placeholder="発言者名">
+          <input type="text" class="input-text" id="otherTextInput" placeholder="相手の発言内容を入力して Enter...">
+          <button type="button" class="btn btn-primary" onclick="confirmAddOtherMessage()">追加</button>
+          <button type="button" class="btn" onclick="toggleAddMsgDrawer(false)">閉じる</button>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <div class="thread-composer-toolbar" aria-hidden="true">
+              <span><b>B</b></span>
+              <span><i>I</i></span>
+              <span><s>S</s></span>
+              <span style="font-family:monospace;">&lt;/&gt;</span>
+              <span style="margin-left:auto; font-size:11px; color:#8a867e;">チャンネルへメッセージを送信</span>
+            </div>
+            <textarea id="draftInput" placeholder="送信するメッセージを下書きしてください..."></textarea>
+            <div class="composer-footer">
+              <div class="composer-footer-left">
+                <label class="guard-toggle" title="ONにすると、送信を押したときに自動でチェックし、問題があれば送信前に一時停止します">
+                  <input type="checkbox" id="preSendGuardToggle" checked onchange="onGuardToggleChange()">
+                  <span class="guard-switch" aria-hidden="true"></span>
+                  <span class="guard-label">送信前ガード</span>
+                </label>
+                <span class="composer-note" id="composerNote">送信時に自動チェックし、問題なければそのまま送信します</span>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn" onclick="toggleAddMsgDrawer()">＋ 相手の発言</button>
+                <button type="button" class="btn btn-inspect" id="inspectBtn" onclick="runCheck()">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>解釈を確認</span>
+                </button>
+                <button type="button" class="btn btn-primary" id="sendBtn" onclick="sendMessage()">
+                  <span id="sendBtnLabel">送信</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const presetScenes = {
+  work: {
+    layout: "thread",
+    title: "# 営業企画プロジェクト",
+    subtitle: "A社役員プレゼン提案書・部長レビュー連絡",
+    meta: "参加者：佐藤・鈴木・田中・あなた",
+    defaultOtherSender: "佐藤",
+    placeholder: "# 営業企画プロジェクト へのメッセージを下書き...",
+    messages: [
+      {
+        sender: "佐藤",
+        text: "お疲れさまです！来週月曜のA社役員プレゼンに向けた「新プラン提案書_v2.pptx」、Googleドライブの「A社案件」フォルダに置いておきました。",
+        type: "other",
+        time: "09:40",
+        reactions: [{ emoji: "👀", count: 3 }]
+      },
+      {
+        sender: "田中",
+        text: "確認しました。料金シミュレーションのスライド（P.8〜10）は私の方で最新単価に差し替えておきます。今日17時までには終わらせます！",
+        type: "other",
+        time: "09:48",
+        reactions: [{ emoji: "🙏", count: 2 }]
+      },
+      {
+        sender: "鈴木",
+        text: "承知です！私は競合比較と市場調査パート（P.4〜6）を今夜中に埋めておきますね。",
+        type: "other",
+        time: "10:02",
+        reactions: [{ emoji: "👍", count: 2 }]
+      },
+      {
+        sender: "佐藤",
+        text: "助かります！明日の15時から部長レビューMTGがあるので、それまでに全員分を1本に統合して最終チェックまで終えたいです。",
+        type: "other",
+        time: "10:14"
+      },
+      {
+        sender: "鈴木",
+        text: "了解です。ちなみに表紙とまとめスライドの調整ってまだ誰も手をつけてないですよね？",
+        type: "other",
+        time: "10:18"
+      },
+      {
+        sender: "田中",
+        text: "たしかに、全体の体裁合わせも含めて誰かが最後にまとめる必要がありそうですね。",
+        type: "other",
+        time: "10:21"
+      }
+    ],
+    draft: "例の件、2人の分が終わったらなるべく早めによろしく！"
+  },
+  family: {
+    layout: "talk",
+    title: "家族グループ (2)",
+    subtitle: "",
+    meta: "メンバー：妻・あなた",
+    defaultOtherSender: "妻",
+    placeholder: "メッセージを入力",
+    messages: [
+      {
+        sender: "妻",
+        text: "そういえば今日、夕飯はハルが好きなクリームシチューにしようと思ってたんだけど、牛乳と鶏もも肉が冷蔵庫になかった気がする！",
+        type: "other",
+        time: "12:15"
+      },
+      {
+        sender: "あなた",
+        text: "了解、シチューいいね！帰りに駅前のスーパー寄れそうなら俺が買って帰るよ。",
+        type: "me",
+        time: "12:22"
+      },
+      {
+        sender: "妻",
+        text: "ありがとう！あと卵も残り1個だったからついでに頼めると助かる〜",
+        type: "other",
+        time: "12:25"
+      },
+      {
+        sender: "妻",
+        text: "ごめん！！急にクライアント対応が入って残業になりそう…",
+        type: "other",
+        time: "17:38"
+      },
+      {
+        sender: "妻",
+        text: "ひまわり保育園のお迎え、18時半の延長ギリギリかも。最悪18時45分になりそうなんだけど、そっち仕事どんな感じ？",
+        type: "other",
+        time: "17:40"
+      },
+      {
+        sender: "妻",
+        text: "シチューの材料もこの時間だと私が帰りに寄るのは厳しそう…",
+        type: "other",
+        time: "17:42"
+      }
+    ],
+    draft: "了解！じゃあそっちは任せて、帰りに適当に買っておくよ。"
+  },
+  free: {
+    layout: "neutral",
+    title: "プロジェクト懇親会 幹事チャット",
+    subtitle: "",
+    meta: "参加者：田中・山本・あなた",
+    defaultOtherSender: "田中",
+    placeholder: "送信するメッセージを下書きしてください...",
+    messages: [
+      {
+        sender: "田中",
+        text: "来週金曜（19時〜）のチーム懇親会、そろそろお店決めましょうか！予算は1人5,000円以内で考えてます。",
+        type: "other",
+        time: "13:50"
+      },
+      {
+        sender: "山本",
+        text: "前回、歓迎会で使った渋谷駅南口の「居酒屋いろは」が個室もあって料理も好評でしたよね。2時間飲み放題付きで4,800円コースがありました！",
+        type: "other",
+        time: "13:55"
+      },
+      {
+        sender: "田中",
+        text: "あそこ良かったですよね！ただ今回、新メンバーの佐々木さんが甲殻類アレルギーって言ってたので、コース変更できるか確認が必要かもです。",
+        type: "other",
+        time: "14:02"
+      },
+      {
+        sender: "山本",
+        text: "なるほど、それは大事ですね。出欠の回答期限は今週水曜の18時までにしてあるので、現在8名参加予定です。",
+        type: "other",
+        time: "14:10"
+      },
+      {
+        sender: "田中",
+        text: "ありがとうございます！お店は「居酒屋いろは」で良さそうですか？ほかに候補あれば教えてください。",
+        type: "other",
+        time: "14:20"
+      }
+    ],
+    draft: "あ、いつものところでいいんじゃない？人数確定したら予約しといて。"
+  }
+};
+
+const avatarColors = {
+  "佐藤": "#5a6b7c",
+  "鈴木": "#4b6e5e",
+  "あなた": "#2c4c3b",
+  "妻": "#8c7462",
+  "田中": "#6f6a61",
+  "山本": "#5c6870"
+};
+
+let currentScene = "work";
+let chatHistory = [];
+let activeGeminiKey = "";
+let isChecking = false;
+let lastReviewCache = null;
+
+function getAvatarColor(name) {
+  if (avatarColors[name]) return avatarColors[name];
+  const palette = ["#5a6b7c", "#4b6e5e", "#8c7462", "#6f6a61", "#5c6870", "#736358"];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return palette[Math.abs(hash) % palette.length];
+}
+
+function getNowTime() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function toggleApiDrawer() {
+  const drawer = document.getElementById("apiDrawer");
+  const isOpen = drawer.classList.toggle("open");
+  if (isOpen) {
+    document.getElementById("apiKeyInput").focus();
+  }
+}
+
+function saveAndCloseApiDrawer() {
+  const input = document.getElementById("apiKeyInput");
+  activeGeminiKey = input.value.trim();
+  updateConnectionUI();
+  document.getElementById("apiDrawer").classList.remove("open");
+  if (activeGeminiKey && document.getElementById("presendSheet").classList.contains("open")) {
+    runCheck();
+  }
+}
+
+function clearApiKey() {
+  activeGeminiKey = "";
+  lastReviewCache = null;
+  document.getElementById("apiKeyInput").value = "";
+  updateConnectionUI();
+  document.getElementById("apiDrawer").classList.remove("open");
+  if (document.getElementById("presendSheet").classList.contains("open")) {
+    runCheck();
+  }
+}
+
+function updateConnectionUI(modelName = "gemini-flash-lite-latest", isCached = false) {
+  const dot = document.getElementById("statusDot");
+  const label = document.getElementById("apiToggleLabel");
+  const engine = document.getElementById("engineBadge");
+
+  if (activeGeminiKey.length > 5) {
+    dot.classList.add("connected");
+    label.textContent = "API接続済";
+    engine.textContent = modelName + (isCached ? "（キャッシュ表示）" : "（Gemini API）");
+    engine.classList.add("live");
+  } else {
+    dot.classList.remove("connected");
+    label.textContent = "API設定（未接続）";
+    engine.textContent = "Gemini API 未設定";
+    engine.classList.remove("live");
+  }
+}
+
+function openReviewSheet() {
+  const sheet = document.getElementById("presendSheet");
+  sheet.classList.add("open");
+  toggleMinimizeSheet(false);
+  document.getElementById("inspectBtn").classList.add("active");
+}
+
+function closeReviewSheet(options = {}) {
+  const sheet = document.getElementById("presendSheet");
+  sheet.classList.remove("open");
+  document.getElementById("inspectBtn").classList.remove("active");
+
+  if (!options.silent) {
+    const draft = document.getElementById("draftInput").value.trim();
+    const cacheKey = getCheckCacheKey(currentScene, chatHistory, draft);
+    if (lastReviewCache && lastReviewCache.key === cacheKey) {
+      const note = document.getElementById("composerNote");
+      note.textContent = "解釈シートを閉じました（同じ下書きなら「解釈を確認」で再通信せず即表示できます）";
+      note.classList.add("highlight");
+    }
+  }
+}
+
+function toggleMinimizeSheet(forceState) {
+  const sheet = document.getElementById("presendSheet");
+  const btn = document.getElementById("minimizeBtn");
+  const next = typeof forceState === "boolean" ? forceState : !sheet.classList.contains("minimized");
+  sheet.classList.toggle("minimized", next);
+  if (btn) {
+    btn.textContent = next ? "+" : "−";
+    btn.title = next ? "展開する" : "最小化する";
+  }
+}
+
+function dockReviewSheet() {
+  const sheet = document.getElementById("presendSheet");
+  sheet.classList.remove("floating", "dragging");
+  sheet.style.left = "";
+  sheet.style.top = "";
+  sheet.style.width = "";
+  sheet.style.height = "";
+  sheet.style.flex = "";
+  sheet.style.maxHeight = "";
+}
+
+function switchScene(key) {
+  currentScene = key;
+  ["work", "family", "free"].forEach(k => {
+    document.getElementById("btn-" + k).classList.toggle("active", k === key);
+  });
+
+  const scene = presetScenes[key];
+  const chatApp = document.getElementById("chatApp");
+  chatApp.classList.remove("layout-thread", "layout-talk", "layout-neutral");
+  chatApp.classList.add("layout-" + scene.layout);
+
+  document.getElementById("threadTitle").textContent = scene.title;
+  document.getElementById("threadSubtitle").textContent = scene.subtitle || "";
+  document.getElementById("threadMeta").textContent = scene.meta;
+  document.getElementById("draftInput").placeholder = scene.placeholder;
+  document.getElementById("otherSenderInput").value = scene.defaultOtherSender;
+
+  const note = document.getElementById("composerNote");
+  note.textContent = getDefaultComposerNote();
+  note.classList.remove("highlight");
+  toggleAddMsgDrawer(false);
+  closeReviewSheet({ silent: true });
+
+  chatHistory = JSON.parse(JSON.stringify(scene.messages));
+  renderMessages();
+
+  document.getElementById("draftInput").value = scene.draft;
+}
+
+function renderMessages() {
+  const list = document.getElementById("messageList");
+  const layout = presetScenes[currentScene].layout;
+  list.innerHTML = "";
+
+  if (layout === "thread") {
+    const divider = document.createElement("div");
+    divider.className = "thread-date-divider";
+    divider.innerHTML = '<span class="thread-date-pill">今日</span>';
+    list.appendChild(divider);
+
+    chatHistory.forEach(m => {
+      const row = document.createElement("div");
+      row.className = "thread-msg";
+      const initial = escapeHtml(m.sender.charAt(0));
+      const color = getAvatarColor(m.sender);
+      const youBadge = m.type === "me" ? '<span class="thread-you-tag">あなた</span>' : "";
+      const reactionsHtml = (m.reactions && m.reactions.length)
+        ? '<div class="thread-reactions">' + m.reactions.map(r => '<span class="thread-reaction">' + escapeHtml(r.emoji) + " " + r.count + "</span>").join("") + "</div>"
+        : "";
+
+      row.innerHTML =
+        '<div class="thread-avatar" style="background:' + color + ';">' + initial + '</div>' +
+        '<div class="thread-msg-body">' +
+          '<div class="thread-msg-meta">' +
+            '<span class="thread-sender">' + escapeHtml(m.sender) + '</span>' +
+            youBadge +
+            '<span class="thread-time">' + escapeHtml(m.time || getNowTime()) + '</span>' +
+          '</div>' +
+          '<div class="thread-text">' + escapeHtml(m.text).replace(/\n/g, "<br>") + '</div>' +
+          reactionsHtml +
+        '</div>';
+      list.appendChild(row);
+    });
+  } else if (layout === "talk") {
+    const datePill = document.createElement("div");
+    datePill.className = "talk-date-pill";
+    datePill.textContent = "今日";
+    list.appendChild(datePill);
+
+    chatHistory.forEach(m => {
+      const row = document.createElement("div");
+      row.className = "talk-msg-row " + m.type;
+      const timeStr = escapeHtml(m.time || getNowTime());
+
+      if (m.type === "other") {
+        const initial = escapeHtml(m.sender.charAt(0));
+        const color = getAvatarColor(m.sender);
+        row.innerHTML =
+          '<div class="talk-avatar" style="background:' + color + ';">' + initial + '</div>' +
+          '<div class="talk-msg-content">' +
+            '<div class="talk-sender">' + escapeHtml(m.sender) + '</div>' +
+            '<div class="talk-bubble-wrap">' +
+              '<div class="talk-bubble">' + escapeHtml(m.text).replace(/\n/g, "<br>") + '</div>' +
+              '<div class="talk-meta"><span>' + timeStr + '</span></div>' +
+            '</div>' +
+          '</div>';
+      } else {
+        row.innerHTML =
+          '<div class="talk-msg-content">' +
+            '<div class="talk-bubble-wrap">' +
+              '<div class="talk-bubble">' + escapeHtml(m.text).replace(/\n/g, "<br>") + '</div>' +
+              '<div class="talk-meta"><span>既読</span><span>' + timeStr + '</span></div>' +
+            '</div>' +
+          '</div>';
+      }
+      list.appendChild(row);
+    });
+  } else {
+    chatHistory.forEach(m => {
+      const row = document.createElement("div");
+      row.className = "msg-row " + m.type;
+      row.innerHTML =
+        '<div class="msg-author">' +
+          '<span>' + escapeHtml(m.sender) + '</span>' +
+          '<span style="opacity:0.7;">' + escapeHtml(m.time || getNowTime()) + '</span>' +
+        '</div>' +
+        '<div class="msg-bubble">' + escapeHtml(m.text).replace(/\n/g, "<br>") + '</div>';
+      list.appendChild(row);
+    });
+  }
+
+  list.scrollTop = list.scrollHeight;
+}
+
+function toggleAddMsgDrawer(forceState) {
+  const drawer = document.getElementById("addMsgDrawer");
+  const next = typeof forceState === "boolean" ? forceState : !drawer.classList.contains("open");
+  drawer.classList.toggle("open", next);
+  if (next) {
+    document.getElementById("otherTextInput").focus();
+  }
+}
+
+function confirmAddOtherMessage() {
+  const senderEl = document.getElementById("otherSenderInput");
+  const textEl = document.getElementById("otherTextInput");
+  const sender = senderEl.value.trim() || presetScenes[currentScene].defaultOtherSender || "相手";
+  const text = textEl.value.trim();
+  if (!text) {
+    textEl.focus();
+    return;
+  }
+  chatHistory.push({ sender, text, type: "other", time: getNowTime() });
+  textEl.value = "";
+  renderMessages();
+  toggleAddMsgDrawer(false);
+}
+
+function isPreSendGuardEnabled() {
+  const el = document.getElementById("preSendGuardToggle");
+  return Boolean(el && el.checked);
+}
+
+function getDefaultComposerNote() {
+  return isPreSendGuardEnabled()
+    ? "送信時に自動チェックし、問題なければそのまま送信します"
+    : "送信前に「解釈を確認」を押すと、ここに内容解釈が表示されます";
+}
+
+function onGuardToggleChange() {
+  const note = document.getElementById("composerNote");
+  note.textContent = getDefaultComposerNote();
+  note.classList.remove("highlight");
+}
+
+function setCheckingState(checking, fromSendGuard = false) {
+  isChecking = checking;
+  const inspectBtn = document.getElementById("inspectBtn");
+  const sendBtn = document.getElementById("sendBtn");
+  const sendBtnLabel = document.getElementById("sendBtnLabel");
+  const recheckBtn = document.getElementById("recheckBtn");
+  if (inspectBtn) inspectBtn.disabled = checking;
+  if (sendBtn) sendBtn.disabled = checking;
+  if (recheckBtn) recheckBtn.disabled = checking;
+  if (sendBtnLabel) {
+    sendBtnLabel.textContent = (checking && fromSendGuard) ? "確認中..." : "送信";
+  }
+}
+
+function getCheckCacheKey(scene, history, draft) {
+  return JSON.stringify({
+    scene,
+    history: history.map(m => [m.sender, m.type, m.text]),
+    draft
+  });
+}
+
+function analyzeReviewSummary(res) {
+  const fiveW = res.fiveWOneH || {};
+  const keys = ["to", "who", "action", "when", "where", "what", "why", "how"];
+  let missingCount = 0;
+  keys.forEach(k => {
+    const item = normalizeFiveWItem(fiveW[k]);
+    if (item.status === "missing") missingCount++;
+  });
+  const toneWarning = (res.toneWarning || "").trim();
+  const isAllClear = missingCount === 0 && !toneWarning;
+  return { missingCount, toneWarning, isAllClear };
+}
+
+async function runCheck(options = {}) {
+  const fromSendGuard = Boolean(options && options.fromSendGuard);
+  const forceRefresh = Boolean(options && options.forceRefresh);
+  if (isChecking) return;
+
+  const draft = document.getElementById("draftInput").value.trim();
+  const reviewBody = document.getElementById("reviewBody");
+
+  openReviewSheet();
+
+  if (!draft) {
+    reviewBody.innerHTML =
+      '<div class="section-block"><p style="margin:0; font-size:12.5px; color:var(--ink-muted);">下の入力欄にメッセージを下書きしてから「解釈を確認」を押してください。</p></div>';
+    return;
+  }
+
+  if (!activeGeminiKey || activeGeminiKey.length <= 5) {
+    const forceSendBtn = fromSendGuard
+      ? '<button type="button" class="btn" onclick="forceSendMessage()">チェックせず送信</button>'
+      : "";
+    reviewBody.innerHTML =
+      '<div class="section-block alert">' +
+        '<div class="section-label"><span>Gemini API キーが未設定です</span></div>' +
+        '<p style="font-size:12.5px; margin:0 0 10px 0; line-height:1.6;">' +
+          (fromSendGuard
+            ? '送信前ガードがONですが、Gemini API キーが未設定のため送信を一時停止しました。'
+            : '解釈を確認するには、Gemini API キーを設定してください。') +
+        '</p>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-primary" onclick="toggleApiDrawer()">API設定を開く</button>' +
+          forceSendBtn +
+        '</div>' +
+      '</div>';
+    return;
+  }
+
+  const cacheKey = getCheckCacheKey(currentScene, chatHistory, draft);
+  if (!forceRefresh && lastReviewCache && lastReviewCache.key === cacheKey) {
+    updateConnectionUI(lastReviewCache.usedModel, true);
+    const { isAllClear } = analyzeReviewSummary(lastReviewCache.result);
+    if (fromSendGuard && isAllClear) {
+      commitSendMessage("送信前チェックで問題なかったため、そのまま送信しました", true);
+      return;
+    }
+    renderReviewResult(lastReviewCache.result, { fromSendGuard });
+    return;
+  }
+
+  setCheckingState(true, fromSendGuard);
+  reviewBody.innerHTML =
+    '<div class="loading-bar">' +
+      (fromSendGuard ? '送信前チェック中（Gemini API）...<br>' : 'Gemini API と通信中...<br>') +
+      '<span style="font-size:11.5px; font-weight:400; color:#66635e;">これまでの会話履歴から宛先・5W1H・求める対応・トーンを分析しています</span>' +
+    '</div>';
+  try {
+    const { result, usedModel } = await callGeminiApiWithFallback(activeGeminiKey, chatHistory, draft);
+    lastReviewCache = { key: cacheKey, result, usedModel };
+    updateConnectionUI(usedModel, false);
+    const { isAllClear } = analyzeReviewSummary(result);
+
+    if (fromSendGuard && isAllClear) {
+      commitSendMessage("送信前チェックで問題なかったため、そのまま送信しました", true);
+      return;
+    }
+
+    renderReviewResult(result, { fromSendGuard });
+  } catch (err) {
+    const forceSendBtn = fromSendGuard
+      ? '<div style="margin-top:10px;"><button type="button" class="btn" onclick="forceSendMessage()">チェックせず送信</button></div>'
+      : "";
+    reviewBody.innerHTML =
+      '<div class="section-block alert">' +
+        '<div class="section-label"><span>Gemini API 通信エラー</span></div>' +
+        '<p style="font-size:12.5px; margin:0; line-height:1.6;">Gemini APIとの通信に失敗しました。<br>' +
+        '<span style="font-size:11px; color:#66635e; display:block; margin-top:6px;">エラー詳細: ' + escapeHtml(err.message) + '</span></p>' +
+        forceSendBtn +
+      '</div>';
+  } finally {
+    setCheckingState(false, false);
+  }
+}
+
+async function callGeminiApiWithFallback(apiKey, history, draft) {
+  const models = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+  let lastError = null;
+
+  for (const model of models) {
+    try {
+      const result = await fetchGeminiModel(model, apiKey, history, draft);
+      return { result, usedModel: model };
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError;
+}
+
+async function fetchGeminiModel(model, apiKey, history, draft) {
+  const historyText = history.map(m => m.sender + ": " + m.text).join("\n");
+  const scene = presetScenes[currentScene] || {};
+  const sceneName = scene.title || "チャット";
+  const sceneMembers = scene.meta || "あなた・相手";
+  const rewriteToneGuide = currentScene === "family"
+    ? "家族間のプライベートなやり取りのため、書き換え案はビジネス敬語にせず、自然で思いやりのある口語・タメ口にすること。"
+    : "職場・チーム内のやり取りのため、丁寧かつ自然なビジネスチャット表現にすること。";
+
+  const promptText = `あなたは日本のビジネス・日常チャットにおける「送信前の認識合わせアシスタント」です。
+日本のチャットでは「宛先や主語の省略」「指示語（あれ・そっち・例の件）」「曖昧な期限・範囲（早めに・適当に）」「依頼か共有か分からない表現」「意図せずきつく見えるトーン」が多く、受信側との認識のズレや手戻りが頻発します。
+
+以下の【会話の場】【参加者】【これまでの会話履歴】を踏まえ、これから「あなた」が送信しようとしている【送信前の下書き】を受信側がどう解釈するかを分析してください。
+
+【会話の場】
+${sceneName}（${sceneMembers}）
+
+【これまでの会話履歴】
+${historyText}
+
+【送信前の下書き（この発言の発信者は必ず「あなた」）】
+あなた（送信予定）: ${draft}
+
+【最重要前提：発言者の取り違え禁止（厳守）】
+- 【送信前の下書き】を書いているのは常に「あなた」であり、会話履歴にいる他の参加者（佐藤さん・鈴木さん・田中さん・山本さん・妻など）の発言ではない。
+- したがって、他の参加者が誰かに依頼・発言しているかのように書いては絶対にいけない（悪い例：「田中さんが山本さんに対し、予約を依頼している」→ 完全に誤り。依頼しているのは「あなた」）。
+
+【人物の呼称ルール（厳守・全項目共通）】
+- 下書きの送信者（ユーザー本人）は必ず「あなた」と表記すること。相手が「妻」などであっても「夫」「送信者」「ユーザー」「自分」等に言い換えないこと（悪い例：「夫が買いに行く」→ 良い例：「あなたが買いに行く」）。
+- 相手の個人名（佐藤・鈴木・田中・山本・佐々木など）は呼び捨てにせず、必ず「さん」を付けること（悪い例：「鈴木の作業後」→ 良い例：「鈴木さんの作業後」）。既に敬称・役職が付いている場合は二重にしないこと。
+- 続柄やグループ名（「妻」「母」「チーム全員」等）には「さん」を付けずそのまま表記すること。
+
+【interpretation（内容解釈）の作成ルール（厳守）】
+- 「あなたが（宛先）に対し、（誰が・何を・どうするか）を伝えている／依頼している」という視点で、受信側の受け取り方を 25〜55 文字程度の簡潔な1文で書くこと。
+- 必ず発信元は「あなた」とし、他者を依頼主・発言主にしないこと。
+  - 良い例（依頼・宛先不明）：「あなたが、宛先未定のまま、水曜18時の人数確定後に「居酒屋いろは」の予約を依頼している。」
+  - 良い例（自分が実行）：「あなたが妻に対し、ひまわり保育園のお迎えと駅前のスーパーでの買い物を引き受けると伝えている。」
+- 「つまり〜という意味ですか？」「〜という意味」「〜という内容」などの前置きや解説調の語尾は付けないこと。
+- 下書きに含まれる指示語・曖昧語（「例の」「あれ」「それ」「そっち」「あちら」「いつもの」「適当に」「よしなに」等）は絶対にそのまま残さないこと。
+  - 会話履歴から具体内容が分かるものは、曖昧語を取り除き具体的な語句に置き換えること（悪い例：「例のA社向け提案資料」→ 良い例：「A社向け提案資料」）。
+  - 文脈からも特定できない要素がある場合は、曖昧語を残さず「宛先未定」「担当者未定」「締切未定」「店未定」など何が未確定かが分かる表現に言い換えること。
+- **下書きに書かれていない別タスクを勝手に付け足さないこと**（例：会話履歴に「佐々木さんのアレルギー確認」があっても、下書きで触れていなければ「アレルギー確認を依頼している」と内容解釈に含めず、抜け漏れとして warnings で指摘すること）。
+
+【判定のバランス基準（過剰検知の禁止・厳守）】
+- 実際に認識ズレや手戻り・トラブルが起きる「本当に危ない抜け漏れや強語調」だけを指摘すること。実務上すでに意図が十分通じる文面に対して、無理に粗探しをしないこと。
+- **意図的な委任・相談は正常な依頼（clear）として扱うこと**：
+  - 「鈴木さんと田中さんでどちらが担当するか決めて進めて」「2人で相談して決めて」「都合のいい方でお願い」のように、対象者と決め方が明示されている場合は「曖昧」や「丸投げ」ではない。to / who は "clear" にし、"missing" や toneWarning にしないこと。
+  - 「いつまでに（例：明日の15時の部長レビューに間に合うように）」のように実務上十分な目安が書かれている場合も "clear" 扱いとし、過剰に細かな時刻まで要求しないこと。
+
+【toneWarning（トーン注意）の作成ルール（厳守）】
+- 命令口調・ぶっきらぼう・配慮のない一方的な指示（「予約しといて」「早めによろしく！」のみ等）など、**明らかに角が立つ表現**に厳格に限定し、30文字以内の短い注意を1文で書くこと。
+- 「〜してもらえると助かる」「〜お願いできる？」「〜いただけますか」「ありがとう」等のクッション言葉や依頼表現・配慮がある場合は、必ず空文字 "" にすること。
+- 複数人に調整を委ねる丁寧な依頼（「2人で決めて進めてもらえると助かる」等）を「丸投げ」として警告しないこと。
+
+【warnings（認識ズレ・抜け漏れポイント）の作成ルール】
+- 宛先・担当者・期限・範囲の明確な抜け漏れや、これまでの会話履歴で挙がっていた重要事項（例：アレルギー確認、表紙・まとめ調整、具体的な買い物リスト等）が下書きから落ちている場合に具体的に指摘すること。
+- 大きな抜け漏れや誤解リスクがなければ「大きな曖昧さは見当たりません。このまま送信して問題なさそうです。」の1件のみにすること。
+
+【suggestions（書き換え案）の作成ルール】
+- ${rewriteToneGuide}
+- fiveWOneH に "missing" が0件かつ toneWarning も空文字の場合は、必ず suggestions は空配列 [] にすること。
+- 書き換え案を生成する場合は、必ず以下の3パターン（配列3件）を提案し、**どの案もそのまま再チェックしたときに missing 0件・toneWarning 空文字でクリアになる品質**で書くこと：
+  1. 「今の口調そのまま」: 元の下書きの距離感・語尾・テンション（「〜よろしく！」「〜だよ」「〜かな？」など）をなるべくそのまま保ちつつ、足りない宛先・対象・期限・抜け落ちていた注意点だけを自然に補った表現（過度に堅い敬語へ書き換えないこと）。
+  2. 「明確・丁寧な表現」: 宛先・担当者・求める対応・必要な5W1Hが誤解なく伝わり、角が立たない丁寧な表現。
+  3. 「簡潔・チャット向け表現」: 短く要点（宛先・対象・期限・依頼内容）が伝わる表現。
+- 会話履歴にある具体的な名称・日時・条件・抜け落ちていた注意点（資料名、店舗名、アレルギー確認、買い物リスト等）を自然に織り込むこと。
+
+必ず以下のJSONフォーマットのみを出力してください（Markdownのコードブロックは不要です）。
+{
+  "interpretation": "「あなたが〜」の視点で書いた簡潔な1文（他者を依頼主にせず、指示語・解説語尾・下書きにないタスクの捏造を避け、呼称ルールを厳守）",
+  "toneWarning": "角が立つ恐れがある場合のみ30文字以内の1文。問題なければ空文字",
+  "fiveWOneH": {
+    "to": { "value": "誰に対して言っているか（宛先・話しかけている相手）", "status": "clear | inferred | optional | missing" },
+    "who": { "value": "誰が行動するのか（実行者・担当者）", "status": "clear | inferred | optional | missing" },
+    "action": { "value": "相手に求める対応（依頼／確認待ち／共有のみ／相談など）", "status": "clear | inferred | optional | missing" },
+    "when": { "value": "いつ・いつまでに実行するのか", "status": "clear | inferred | optional | missing" },
+    "where": { "value": "どこで（場所・チャンネル・資料・店舗など）行うのか", "status": "clear | inferred | optional | missing" },
+    "what": { "value": "何を（具体的な対象・タスク）行うのか（指示語は文脈から具体化）", "status": "clear | inferred | optional | missing" },
+    "why": { "value": "なぜ行うのか（目的・背景）", "status": "clear | inferred | optional | missing" },
+    "how": { "value": "どのように行うのか（方法・完了条件・範囲）", "status": "clear | inferred | optional | missing" }
+  },
+  "warnings": [
+    "曖昧な点や誤解・手戻りが起きるリスク1（具体的に指摘）",
+    "曖昧な点や誤解・手戻りが起きるリスク2（なければ『大きな曖昧さは見当たりません』と記載）"
+  ],
+  "suggestions": [
+    {
+      "label": "今の口調そのまま",
+      "text": "元の下書きの口調・語尾・距離感を活かしつつ、不足情報（宛先・対象・期限・注意点等）だけを補った書き換え案1"
+    },
+    {
+      "label": "明確・丁寧な表現",
+      "text": "宛先・担当者・求める対応・必要な5W1Hが誤解なく伝わり、角が立たない書き換え案2"
+    },
+    {
+      "label": "簡潔・チャット向け表現",
+      "text": "短く要点（宛先・対象・期限・依頼内容）が伝わる書き換え案3"
+    }
+  ]
+}
+
+statusの基準（厳守）：
+- "clear": 下書き本文に明確に書かれている（意図的な委任「AさんとBさんで決めて」や実務上十分な目安を含む）
+- "inferred": 下書きでは省略されているが、直前の会話履歴から推測できる
+- "optional": この会話では省略しても認識ズレや支障が起きない（例：チャット上のやり取りでの場所、既に共有済みの背景など）
+- "missing": 下書きからも文脈からも特定できず、実際に認識ズレや手戻りが起きる致命的な抜け漏れのみに限定`;
+
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey);
+  const bodyPayload = {
+    contents: [{ parts: [{ text: promptText }] }],
+    generationConfig: {
+      temperature: 0.3,
+      responseMimeType: "application/json"
+    }
+  };
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(bodyPayload)
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error((errData.error && errData.error.message) || ("HTTPステータス " + response.status));
+  }
+
+  const data = await response.json();
+  let rawText = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+  if (!rawText) throw new Error("APIからの応答が空でした");
+
+  rawText = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+  return JSON.parse(rawText);
+}
+
+function normalizeFiveWItem(item) {
+  if (!item) return { value: "記載なし", status: "optional" };
+  if (typeof item === "string") return { value: item, status: "inferred" };
+  const status = ["clear", "inferred", "optional", "missing"].includes(item.status) ? item.status : "inferred";
+  return { value: item.value || "記載なし", status };
+}
+
+function statusBadgeLabel(status) {
+  if (status === "clear") return "明記";
+  if (status === "inferred") return "推測";
+  if (status === "optional") return "省略可";
+  return "要確認";
+}
+
+function renderReviewResult(res, options = {}) {
+  const fromSendGuard = Boolean(options && options.fromSendGuard);
+  const reviewBody = document.getElementById("reviewBody");
+  const fiveW = res.fiveWOneH || {};
+
+  const rowsConfig = [
+    { key: "to",     ja: "誰に",       en: "To" },
+    { key: "who",    ja: "誰が",       en: "Who" },
+    { key: "action", ja: "求める対応", en: "Action" },
+    { key: "when",   ja: "いつ",       en: "When" },
+    { key: "where",  ja: "どこで",     en: "Where" },
+    { key: "what",   ja: "何を",       en: "What" },
+    { key: "why",    ja: "なぜ",       en: "Why" },
+    { key: "how",    ja: "どのように", en: "How" }
+  ];
+
+  const { missingCount, toneWarning, isAllClear } = analyzeReviewSummary(res);
+  const fiveWRowsHtml = rowsConfig.map(r => {
+    const item = normalizeFiveWItem(fiveW[r.key]);
+    return (
+      '<div class="fivew-row status-' + item.status + '">' +
+        '<div class="fivew-key">' + r.ja + '<small>' + r.en + '</small></div>' +
+        '<div class="fivew-val">' + escapeHtml(item.value) + '</div>' +
+        '<span class="fivew-status ' + item.status + '">' + statusBadgeLabel(item.status) + '</span>' +
+      '</div>'
+    );
+  }).join("");
+
+  const suggestions = res.suggestions || [];
+  const blockClass = isAllClear ? "section-block clear-ok" : "section-block alert";
+
+  let pillHtml;
+  if (isAllClear) {
+    pillHtml = '<span class="risk-pill ok">明確に伝わる</span>';
+  } else if (missingCount > 0) {
+    pillHtml = '<span class="risk-pill warn">要確認 ' + missingCount + '件</span>';
+  } else {
+    pillHtml = '<span class="risk-pill warn">トーン要確認</span>';
+  }
+
+  const toneNoteHtml = toneWarning
+    ? '<p class="tone-note"><span class="tone-note-label">トーン注意</span><span>' + escapeHtml(toneWarning) + '</span></p>'
+    : "";
+
+  const guardBarHtml = (fromSendGuard && !isAllClear)
+    ? '<div class="guard-action-bar">' +
+        '<span>認識ズレやトーンの注意点が見つかったため、送信を一時停止しました</span>' +
+        '<div class="guard-action-btns">' +
+          '<button type="button" class="btn" onclick="forceSendMessage()">このまま送信</button>' +
+        '</div>' +
+      '</div>'
+    : "";
+
+  const warningsHtml = (res.warnings || []).map(w => "<li>" + escapeHtml(w) + "</li>").join("");
+
+  const suggestionsSectionHtml = suggestions.length > 0
+    ? '<div class="section-block">' +
+        '<div class="section-label"><span>誤解を防ぐ書き換え案</span></div>' +
+        '<div class="rewrite-grid">' +
+          suggestions.map((s, i) =>
+            '<div class="rewrite-option" id="rw_card_' + i + '" onclick="applyRewrite(' + i + ')">' +
+              '<div class="rewrite-tag">' +
+                '<span>' + escapeHtml(s.label) + '</span>' +
+                '<span class="apply-hint" id="rw_hint_' + i + '">クリックで反映</span>' +
+              '</div>' +
+              '<div class="rewrite-text" id="rw_' + i + '">' + escapeHtml(s.text) + '</div>' +
+            '</div>'
+          ).join("") +
+        '</div>' +
+      '</div>'
+    : "";
+
+  reviewBody.innerHTML =
+    guardBarHtml +
+    '<div class="' + blockClass + '">' +
+      '<div class="section-label">' +
+        '<span>内容解釈</span>' +
+        pillHtml +
+      '</div>' +
+      '<p class="interpretation-quote">' + escapeHtml(res.interpretation || "") + '</p>' +
+      toneNoteHtml +
+      '<details class="detail-accordion">' +
+        '<summary>' + (isAllClear ? "詳細内訳（宛先・5W1H）・チェック結果を見る" : "詳細内訳（宛先・5W1H）・注意点を見る") + '</summary>' +
+        '<div class="detail-accordion-body">' +
+          '<div class="fivew-panel">' +
+            '<div class="fivew-header">' +
+              '<span>宛先・求める対応・5W1H</span>' +
+              '<span class="fivew-legend">' +
+                '<span class="fivew-status clear">明記</span>' +
+                '<span class="fivew-status inferred">推測</span>' +
+                '<span class="fivew-status optional">省略可</span>' +
+                '<span class="fivew-status missing">要確認</span>' +
+              '</span>' +
+            '</div>' +
+            '<div class="fivew-list">' + fiveWRowsHtml + '</div>' +
+          '</div>' +
+          '<div class="check-points-title">' + (isAllClear ? "チェック結果" : "認識ズレが起きやすいポイント") + '</div>' +
+          '<ul class="check-points">' + warningsHtml + '</ul>' +
+        '</div>' +
+      '</details>' +
+    '</div>' +
+    suggestionsSectionHtml;
+
+  reviewBody.scrollTop = 0;
+  const list = document.getElementById("messageList");
+  list.scrollTop = list.scrollHeight;
+}
+
+function applyRewrite(index) {
+  const el = document.getElementById("rw_" + index);
+  if (!el) return;
+  const input = document.getElementById("draftInput");
+  input.value = el.textContent;
+  input.focus();
+
+  document.querySelectorAll(".rewrite-option").forEach((card, i) => {
+    card.classList.toggle("applied", i === index);
+    const hint = document.getElementById("rw_hint_" + i);
+    if (hint) {
+      hint.textContent = i === index ? "反映済み ✓" : "クリックで反映";
+    }
+  });
+
+  const note = document.getElementById("composerNote");
+  note.textContent = isPreSendGuardEnabled()
+    ? "書き換え案を反映しました。「送信」を押すと再チェックして問題なければそのまま送信します"
+    : "書き換え案を反映しました。「解釈を確認」で再チェック、またはこのまま送信できます";
+  note.classList.add("highlight");
+}
+
+function commitSendMessage(noteText = "メッセージを送信しました（「＋ 相手の発言」から返信を追加できます）", highlight = false) {
+  const input = document.getElementById("draftInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  chatHistory.push({ sender: "あなた", text, type: "me", time: getNowTime() });
+  renderMessages();
+  input.value = "";
+  closeReviewSheet({ silent: true });
+
+  const note = document.getElementById("composerNote");
+  note.textContent = noteText;
+  note.classList.toggle("highlight", highlight);
+}
+
+function forceSendMessage() {
+  commitSendMessage("確認のうえ、そのまま送信しました", false);
+}
+
+function sendMessage() {
+  const input = document.getElementById("draftInput");
+  const text = input.value.trim();
+  if (!text || isChecking) return;
+
+  if (isPreSendGuardEnabled()) {
+    runCheck({ fromSendGuard: true });
+    return;
+  }
+
+  commitSendMessage();
+}
+
+function clampFloatingSheet() {
+  const sheet = document.getElementById("presendSheet");
+  if (!sheet || !sheet.classList.contains("floating")) return;
+  const rect = sheet.getBoundingClientRect();
+  const maxLeft = Math.max(12, window.innerWidth - Math.min(rect.width, 180));
+  const maxTop = Math.max(12, window.innerHeight - 44);
+  const nextLeft = Math.min(Math.max(12, rect.left), maxLeft);
+  const nextTop = Math.min(Math.max(12, rect.top), maxTop);
+  sheet.style.left = nextLeft + "px";
+  sheet.style.top = nextTop + "px";
+}
+
+function initSheetDragAndResize() {
+  const sheet = document.getElementById("presendSheet");
+  const header = document.getElementById("presendSheetHeader");
+  const resizeHandle = document.getElementById("sheetResizeHandle");
+
+  let dragActive = false;
+  let moved = false;
+  let startX = 0;
+  let startY = 0;
+  let originLeft = 0;
+  let originTop = 0;
+  let originWidth = 0;
+  let originHeight = 0;
+
+  header.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("button")) return;
+    const rect = sheet.getBoundingClientRect();
+    dragActive = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    originLeft = rect.left;
+    originTop = rect.top;
+    originWidth = rect.width;
+    originHeight = rect.height;
+    header.setPointerCapture(e.pointerId);
+  });
+
+  header.addEventListener("pointermove", e => {
+    if (!dragActive) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+
+    if (!moved) {
+      moved = true;
+      if (!sheet.classList.contains("floating")) {
+        const isMin = sheet.classList.contains("minimized");
+        sheet.classList.add("floating");
+        sheet.style.flex = "";
+        sheet.style.maxHeight = "";
+        sheet.style.width = Math.min(originWidth, window.innerWidth - 24) + "px";
+        if (!isMin) {
+          sheet.style.height = Math.min(Math.max(originHeight, 240), window.innerHeight - 60) + "px";
+        }
+      }
+      sheet.classList.add("dragging");
+    }
+
+    const maxLeft = Math.max(12, window.innerWidth - 160);
+    const maxTop = Math.max(12, window.innerHeight - 44);
+    const nextLeft = Math.min(Math.max(12, originLeft + dx), maxLeft);
+    const nextTop = Math.min(Math.max(12, originTop + dy), maxTop);
+    sheet.style.left = nextLeft + "px";
+    sheet.style.top = nextTop + "px";
+  });
+
+  function endDrag(e) {
+    if (!dragActive) return;
+    dragActive = false;
+    sheet.classList.remove("dragging");
+    if (header.hasPointerCapture(e.pointerId)) {
+      header.releasePointerCapture(e.pointerId);
+    }
+  }
+
+  header.addEventListener("pointerup", endDrag);
+  header.addEventListener("pointercancel", endDrag);
+
+  header.addEventListener("dblclick", e => {
+    if (e.target.closest("button")) return;
+    toggleMinimizeSheet();
+  });
+
+  let resizingDock = false;
+  let resizeStartY = 0;
+  let resizeStartH = 0;
+
+  resizeHandle.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || sheet.classList.contains("floating") || sheet.classList.contains("minimized")) return;
+    resizingDock = true;
+    resizeStartY = e.clientY;
+    resizeStartH = sheet.getBoundingClientRect().height;
+    resizeHandle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  resizeHandle.addEventListener("pointermove", e => {
+    if (!resizingDock) return;
+    const chatMain = sheet.parentElement;
+    const maxH = Math.max(180, Math.floor(chatMain.getBoundingClientRect().height * 0.72));
+    const nextH = Math.min(Math.max(130, resizeStartH + (resizeStartY - e.clientY)), maxH);
+    sheet.style.flex = "0 0 " + nextH + "px";
+    sheet.style.maxHeight = nextH + "px";
+  });
+
+  function endResize(e) {
+    if (!resizingDock) return;
+    resizingDock = false;
+    if (resizeHandle.hasPointerCapture(e.pointerId)) {
+      resizeHandle.releasePointerCapture(e.pointerId);
+    }
+  }
+
+  resizeHandle.addEventListener("pointerup", endResize);
+  resizeHandle.addEventListener("pointercancel", endResize);
+  window.addEventListener("resize", clampFloatingSheet);
+}
+
+initSheetDragAndResize();
+
+document.getElementById("otherTextInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    confirmAddOtherMessage();
+  }
+});
+
+document.getElementById("draftInput").addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    runCheck();
+  }
+});
+
+const params = new URLSearchParams(window.location.search);
+const initialScene = params.get("scene");
+switchScene(presetScenes[initialScene] ? initialScene : "work");
+if (params.get("open") === "1") {
+  runCheck();
+}
+</script>
+</body>
+</html>
